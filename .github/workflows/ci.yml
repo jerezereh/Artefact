@@ -6,7 +6,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/offline-transcription]
   workflow_dispatch:
 
 permissions:
@@ -109,9 +109,14 @@ jobs:
           done
           exit 1
 
+      - name: Fetch Whisper and CMake
+        run: |
+          git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git "$RUNNER_TEMP/whisper.cpp"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1"
+
       - name: Build and unit-test
         working-directory: android
-        run: gradle assembleDebug testDebugUnitTest -Partefact.abis=arm64-v8a --no-daemon --no-configuration-cache
+        run: gradle assembleDebug testDebugUnitTest -Partefact.whisperSource="$RUNNER_TEMP/whisper.cpp" -Partefact.abis=arm64-v8a --no-daemon --no-configuration-cache
 
       # Artefact is offline: the built app must ask for no network access, nor for the storage and
       # phone-state permissions a library's manifest can drag in unasked
