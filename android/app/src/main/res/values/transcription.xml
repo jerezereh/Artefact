@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transcript_title">Transcript</string>
+    <string name="transcript_import_model">Import Whisper model</string>
+    <string name="transcript_generate">Transcribe recording</string>
+    <string name="transcript_busy">Processing locally…</string>
+    <string name="transcript_failed">Unable to process. Check the model, recording format and native build.</string>
+    <string name="transcript_copy">Copy transcript</string>
+    <string name="transcript_create_note">Create text note</string>
+    <string name="transcript_save">Save transcript</string>
+</resources>
