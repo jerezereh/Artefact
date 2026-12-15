@@ -16,6 +16,7 @@ val cargoWorkspaceDir: File = File(repoDir, "engine")
 val rustAbis: List<String> =
     providers.gradleProperty("artefact.abis").getOrElse("arm64-v8a,x86_64").split(',').map { it.trim() }.filter { it.isNotEmpty() }
 val minApi = 29
+val whisperSource = providers.gradleProperty("artefact.whisperSource").orNull
 
 // The app's version: gradle.properties' artefact.version, or the version tag's when the release
 // workflow builds a release. The version code follows from it (0.0.1-beta → 101, 0.0.1-beta.2 →
@@ -279,6 +280,22 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
         ndk { abiFilters.addAll(rustAbis) }
+    }
+
+    if (whisperSource != null) {
+        defaultConfig {
+            externalNativeBuild {
+                cmake {
+                    arguments += "-DWHISPER_SOURCE_DIR=${rootProject.file(whisperSource).absolutePath}"
+                }
+            }
+        }
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
     }
 
     signingConfigs {
