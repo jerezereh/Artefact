@@ -327,7 +327,9 @@ fun ThoughtsScreen(vm: AppViewModel, desk: DeskState) {
             }
         }
     }
-    actionsFor?.let { n -> NoteActions(vm, n, actionsAnchor, onRename = { desk.naming = n.id }) { actionsFor = null } }
+    var transcriptFor by remember { mutableStateOf<String?>(null) }
+    actionsFor?.let { n -> NoteActions(vm, n, actionsAnchor, onRename = { desk.naming = n.id }, onTranscript = { transcriptFor = n.id }) { actionsFor = null } }
+    transcriptFor?.let { id -> TranscriptDialog(vm, id) { transcriptFor = null } }
     desk.naming?.let { id -> vm.notes.get(id)?.let { n -> NameSheet(vm, n) { desk.naming = null } } }
 }
 
