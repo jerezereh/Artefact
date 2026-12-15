@@ -414,7 +414,9 @@ fun HomeScreen(vm: AppViewModel, desk: DeskState, folderId: String? = null) {
         }
     }
 
-    actionsFor?.let { n -> NoteActions(vm, n, actionsAnchor, onRename = { desk.naming = n.id }) { actionsFor = null } }
+    var transcriptFor by remember { mutableStateOf<String?>(null) }
+    actionsFor?.let { n -> NoteActions(vm, n, actionsAnchor, onRename = { desk.naming = n.id }, onTranscript = { transcriptFor = n.id }) { actionsFor = null } }
+    transcriptFor?.let { id -> TranscriptDialog(vm, id) { transcriptFor = null } }
     // a voice memo's name is asked by the desk, also for one in a folder (the desk is still there, beneath)
     if (!inFolder) desk.naming?.let { id -> vm.notes.get(id)?.let { n -> NameSheet(vm, n) { desk.naming = null } } }
     folderMenu?.let { id -> vm.folders.get(id)?.let { f -> FolderActions(vm, f, folderAnchor) { folderMenu = null } } }
@@ -614,13 +616,8 @@ private fun DeskEmpty(vm: AppViewModel, filter: DeskFilter, desk: DeskState) {
 
 /** A long press on a note shows its quick actions. */
 @Composable
-internal fun NoteActions(vm: AppViewModel, n: Note, anchor: Rect, onRename: () -> Unit, onDismiss: () -> Unit) {
+internal fun NoteActions(vm: AppViewModel, n: Note, anchor: Rect, onRename: () -> Unit, onTranscript: () -> Unit, onDismiss: () -> Unit) {
     val voice = n.kind == NoteKind.Voice
-    var transcriptOpen by remember(n.id) { mutableStateOf(false) }
-    if (transcriptOpen) {
-        TranscriptDialog(vm, n.id, onDismiss)
-        return
-    }
     val transcriptLabel = stringResource(R.string.transcript_title)
     val feel = com.chethan616.clearpdf.ui.glass.rememberFeel()
     val renameLabel = stringResource(R.string.notes_rename)
@@ -635,7 +632,7 @@ internal fun NoteActions(vm: AppViewModel, n: Note, anchor: Rect, onRename: () -
     GlassMenu(anchor, onDismiss, buildList {
         if (voice) add(GlassMenuItem(renameLabel, LucideIcons.PenLine) { onDismiss(); onRename() })
         if (voice && n.audio != null && n.id !in vm.lockedNotes)
-            add(GlassMenuItem(transcriptLabel, LucideIcons.PenLine) { transcriptOpen = true })
+            add(GlassMenuItem(transcriptLabel, LucideIcons.PenLine) { onDismiss(); onTranscript() })
         if (voice && n.audio != null) add(GlassMenuItem(exportLabel, LucideIcons.SaveAs) { vm.exportVoice(n); onDismiss() })
         add(GlassMenuItem(pinLabel, LucideIcons.Pin) { vm.notes.put(n.copy(pinned = !n.pinned)); onDismiss() })
         // into a folder (#192): the picker unfolds where this menu was
