@@ -53,6 +53,7 @@ data class Note(
     /** The folder it is kept in (#192: a [Folder]'s id), or "" when it lies on the desk. */
     val folder: String = "",
     val archived: List<CheckItem> = emptyList(),
+    val transcript: String = "",
 ) {
     fun archiveCompleted(): Note = copy(
         items = items.filterNot { it.done },
@@ -93,7 +94,7 @@ data class Note(
     }
 
     /** What a locked note shows outside itself (#187): its title, and [label] for what's in it. */
-    fun lockedFace(label: String): Note = copy(kind = NoteKind.Text, body = label, items = emptyList(), archived = emptyList(), images = emptyList(), map = "")
+    fun lockedFace(label: String): Note = copy(kind = NoteKind.Text, body = label, items = emptyList(), archived = emptyList(), images = emptyList(), map = "", transcript = "")
 }
 
 /**
@@ -261,6 +262,7 @@ internal fun Note.toJson() = JSONObject().apply {
     put("kind", kind.name)
     put("title", title)
     put("body", body)
+    if (transcript.isNotEmpty()) put("transcript", transcript)
     put("items", items.toItemArray())
     if (archived.isNotEmpty()) put("archived", archived.toItemArray())
     put("images", JSONArray(images))
@@ -301,6 +303,7 @@ internal fun JSONObject.toNote(): Note {
         kind = runCatching { NoteKind.valueOf(optString("kind")) }.getOrDefault(NoteKind.Text),
         title = optString("title"),
         body = optString("body"),
+        transcript = optString("transcript"),
         items = readItems("items"),
         archived = readItems("archived"),
         images = images,
