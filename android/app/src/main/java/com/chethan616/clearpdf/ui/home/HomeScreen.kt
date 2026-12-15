@@ -616,6 +616,12 @@ private fun DeskEmpty(vm: AppViewModel, filter: DeskFilter, desk: DeskState) {
 @Composable
 internal fun NoteActions(vm: AppViewModel, n: Note, anchor: Rect, onRename: () -> Unit, onDismiss: () -> Unit) {
     val voice = n.kind == NoteKind.Voice
+    var transcriptOpen by remember(n.id) { mutableStateOf(false) }
+    if (transcriptOpen) {
+        TranscriptDialog(vm, n.id, onDismiss)
+        return
+    }
+    val transcriptLabel = stringResource(R.string.transcript_title)
     val feel = com.chethan616.clearpdf.ui.glass.rememberFeel()
     val renameLabel = stringResource(R.string.notes_rename)
     val pinLabel = stringResource(if (n.pinned) R.string.notes_unpin else R.string.notes_pin)
@@ -628,6 +634,8 @@ internal fun NoteActions(vm: AppViewModel, n: Note, anchor: Rect, onRename: () -
     val folderLabel = stringResource(R.string.folder_move)
     GlassMenu(anchor, onDismiss, buildList {
         if (voice) add(GlassMenuItem(renameLabel, LucideIcons.PenLine) { onDismiss(); onRename() })
+        if (voice && n.audio != null && n.id !in vm.lockedNotes)
+            add(GlassMenuItem(transcriptLabel, LucideIcons.PenLine) { transcriptOpen = true })
         if (voice && n.audio != null) add(GlassMenuItem(exportLabel, LucideIcons.SaveAs) { vm.exportVoice(n); onDismiss() })
         add(GlassMenuItem(pinLabel, LucideIcons.Pin) { vm.notes.put(n.copy(pinned = !n.pinned)); onDismiss() })
         // into a folder (#192): the picker unfolds where this menu was
