@@ -30,11 +30,16 @@ internal fun TranscriptDialog(vm: AppViewModel, id: String, onDismiss: () -> Uni
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var draft by remember(id) { mutableStateOf(note.transcript) }
+    val automaticStatus = vm.transcriptionStatus(id)
+    val automaticBusy = automaticStatus == "processing"
+    LaunchedEffect(note.transcript) {
+        if (draft.isBlank()) draft = note.transcript
+    }
     var busy by remember(id) { mutableStateOf(false) }
     var error by remember(id) { mutableStateOf(false) }
     var modelReady by remember { mutableStateOf(WhisperModelStore.model(context).isFile) }
     fun runTask(task: suspend () -> Unit) {
-        if (busy) return
+        if (busy || automaticBusy) return
         busy = true
         error = false
         scope.launch {
@@ -60,10 +65,10 @@ internal fun TranscriptDialog(vm: AppViewModel, id: String, onDismiss: () -> Uni
         title = { Text(stringResource(R.string.transcript_title)) },
         text = {
             Column {
-                TextButton(enabled = !busy, onClick = { picker.launch(arrayOf("*/*")) }) {
+                TextButton(enabled = !busy && !automaticBusy, onClick = { picker.launch(arrayOf("*/*")) }) {
                     Text(stringResource(R.string.transcript_import_model))
                 }
-                TextButton(enabled = !busy && modelReady && draft.isBlank(), onClick = {
+                TextButton(enabled = !busy && !automaticBusy && modelReady && draft.isBlank(), onClick = {
                     runTask {
                         draft = WhisperTranscriber.transcribe(
                             WhisperModelStore.model(context), vm.notes.file(note.audio)
@@ -71,17 +76,17 @@ internal fun TranscriptDialog(vm: AppViewModel, id: String, onDismiss: () -> Uni
                         save()
                     }
                 }) { Text(stringResource(R.string.transcript_generate)) }
-                if (busy) Text(stringResource(R.string.transcript_busy))
-                if (error) Text(stringResource(R.string.transcript_failed))
+                if (busy || automaticBusy) Text(stringResource(R.string.transcript_busy))
+                if (error || automaticStatus == "failed") Text(stringResource(R.string.transcript_failed))
                 OutlinedTextField(
-                    value = draft, onValueChange = { draft = it }, enabled = !busy,
+                    value = draft, onValueChange = { draft = it }, enabled = !busy && !automaticBusy,
                     modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8
                 )
-                TextButton(enabled = !busy && draft.isNotBlank(), onClick = {
+                TextButton(enabled = !busy && !automaticBusy && draft.isNotBlank(), onClick = {
                     save()
                     vm.copyText(draft)
                 }) { Text(stringResource(R.string.transcript_copy)) }
-                TextButton(enabled = !busy && draft.isNotBlank(), onClick = {
+                TextButton(enabled = !busy && !automaticBusy && draft.isNotBlank(), onClick = {
                     save()
                     vm.notes.create(NoteKind.Text, title = note.title, body = draft, folder = note.folder)
                     onDismiss()
@@ -89,12 +94,12 @@ internal fun TranscriptDialog(vm: AppViewModel, id: String, onDismiss: () -> Uni
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy, onClick = { save(); onDismiss() }) {
+            TextButton(enabled = !busy && !automaticBusy, onClick = { save(); onDismiss() }) {
                 Text(stringResource(R.string.transcript_save))
             }
         },
         dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss) {
+            TextButton(enabled = !busy && !automaticBusy, onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
             }
         }
