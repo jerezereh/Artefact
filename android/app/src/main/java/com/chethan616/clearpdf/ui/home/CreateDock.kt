@@ -184,6 +184,7 @@ class DeskState(private val scope: CoroutineScope) {
                 audio = f.name, durationMs = r.elapsedMs, wave = waveOf(r.levels.toList()),
             )
             vm.notes.add(note)
+            vm.transcribeVoiceAutomatically(note.id)
             // saved straight away; a name is offered, never asked for
             vm.tell(text(R.string.voice_saved), text(R.string.voice_name_it)) { naming = note.id }
         }
