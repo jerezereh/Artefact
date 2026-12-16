@@ -99,11 +99,21 @@ jobs:
       # The runners' plugin downloads fail now and then ("Plugin ... was not found in any of the
       # following sources"): the plugins are fetched first, with a few tries, so a network hiccup
       # doesn't fail the build
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gradle-deps-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}-
+            gradle-deps-v1-${{ runner.os }}-
+
       - name: Fetch Gradle plugins
         working-directory: android
         run: |
           for i in 1 2 3 4; do
-            gradle help --no-daemon --no-configuration-cache -q && exit 0
+            gradle help --no-daemon --no-configuration-cache --offline -q && exit 0
+            gradle help --no-daemon --no-configuration-cache --info && exit 0
             echo "Gradle plugin fetch failed (try $i of 4), trying again"
             sleep $((i * 20))
           done
@@ -135,6 +145,13 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: gradle assembleDebug -Partefact.whisperSource="$RUNNER_TEMP/whisper.cpp" -Partefact.abis=arm64-v8a --no-daemon --no-configuration-cache
+
+      - name: Save Gradle dependencies
+        if: success()
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Artefact is offline: the built app must ask for no network access, nor for the storage and
       # phone-state permissions a library's manifest can drag in unasked
