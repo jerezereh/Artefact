@@ -21,7 +21,7 @@ internal object WhisperTranscriber {
             require(model.isFile && model.length() > 0) { "Import a Whisper model first" }
             check(loaded)
             val samples = TranscriptionAudio.read(recording)
-            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 6)
             // Native returns UTF-8 bytes rather than JNI modified UTF-8 strings.
             infer(model.absolutePath, samples, threads).toString(Charsets.UTF_8).trim()
         }
