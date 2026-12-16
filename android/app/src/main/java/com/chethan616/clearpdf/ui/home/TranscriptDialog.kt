@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import com.chethan616.clearpdf.R
 import com.chethan616.clearpdf.notes.NoteKind
 import com.chethan616.clearpdf.notes.WhisperModelStore
-import com.chethan616.clearpdf.notes.WhisperTranscriber
 import com.chethan616.clearpdf.ui.AppViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -69,12 +68,8 @@ internal fun TranscriptDialog(vm: AppViewModel, id: String, onDismiss: () -> Uni
                     Text(stringResource(R.string.transcript_import_model))
                 }
                 TextButton(enabled = !busy && !automaticBusy && modelReady && draft.isBlank(), onClick = {
-                    runTask {
-                        draft = WhisperTranscriber.transcribe(
-                            WhisperModelStore.model(context), vm.notes.file(note.audio)
-                        )
-                        save()
-                    }
+                    vm.transcribeVoiceAutomatically(id)
+                    onDismiss()
                 }) { Text(stringResource(R.string.transcript_generate)) }
                 if (busy || automaticBusy) Text(stringResource(R.string.transcript_busy))
                 if (error || automaticStatus == "failed") Text(stringResource(R.string.transcript_failed))
@@ -99,8 +94,8 @@ internal fun TranscriptDialog(vm: AppViewModel, id: String, onDismiss: () -> Uni
             }
         },
         dismissButton = {
-            TextButton(enabled = !busy && !automaticBusy, onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+            TextButton(enabled = !busy, onClick = onDismiss) {
+                Text(stringResource(android.R.string.ok))
             }
         }
     )
