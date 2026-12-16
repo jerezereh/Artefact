@@ -36,6 +36,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:name=".ArtefactApplication"
         android:allowBackup="false"
@@ -47,6 +50,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Artefact">
 
+        <service android:name=".notes.TranscriptionService" android:exported="false" android:foregroundServiceType="mediaProcessing|dataSync" />
         <activity
             android:name=".ui.home.QrScannerActivity"
             android:exported="false"
