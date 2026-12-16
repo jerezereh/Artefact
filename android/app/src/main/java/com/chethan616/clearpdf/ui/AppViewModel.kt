@@ -3279,6 +3279,34 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
 
     val notes = com.chethan616.clearpdf.notes.Notes.shared(app)
 
+    private val transcriptionJobs = androidx.compose.runtime.mutableStateMapOf<String, String>()
+    internal fun transcriptionStatus(id: String): String? = transcriptionJobs[id]
+
+    internal fun transcribeVoiceAutomatically(id: String) {
+        val note = notes.get(id) ?: return
+        val audio = note.audio ?: return
+        val model = com.chethan616.clearpdf.notes.WhisperModelStore.model(getApplication<Application>())
+        if (!model.isFile || note.transcript.isNotBlank() || id in lockedNotes || transcriptionJobs[id] == "processing") return
+        transcriptionJobs[id] = "processing"
+        viewModelScope.launch {
+            try {
+                val result = com.chethan616.clearpdf.notes.WhisperTranscriber.transcribe(model, notes.file(audio))
+                val current = notes.get(id)
+                if (current != null && current.audio == audio && current.transcript.isBlank() && id !in lockedNotes && result.isNotBlank()) {
+                    notes.put(current.copy(transcript = result))
+                }
+                transcriptionJobs[id] = if (result.isBlank()) "failed" else "complete"
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                transcriptionJobs.remove(id)
+                throw e
+            } catch (e: Exception) {
+                transcriptionJobs[id] = "failed"
+            } catch (e: LinkageError) {
+                transcriptionJobs[id] = "failed"
+            }
+        }
+    }
+
     /** The note open in the editor. */
     private var openNoteState by mutableStateOf<String?>(null)
 
