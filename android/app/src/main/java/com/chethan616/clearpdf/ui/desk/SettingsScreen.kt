@@ -219,6 +219,9 @@ private fun SettingsRoot(vm: AppViewModel, openHomeCategories: () -> Unit, openL
             }
         }
 
+        item(key = "transcription") { Section("Offline transcription") }
+        item(key = "transcriptionpanel") { TranscriptionSettings() }
+
         item(key = "reading") { Section(stringResource(R.string.settings_reading)) }
         item(key = "readingpanel") {
             Panel {
@@ -880,5 +883,44 @@ private fun LicencesPage(onBack: () -> Unit) {
             }
         }
         item { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
+    }
+}
+
+
+@Composable
+private fun TranscriptionSettings() {
+    val context = LocalContext.current.applicationContext
+    val prefs = com.chethan616.clearpdf.notes.TranscriptionService.prefs(context)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var auto by remember { mutableStateOf(prefs.getBoolean("auto", true)) }
+    var create by remember { mutableStateOf(prefs.getBoolean("createNote", true)) }
+    var model by remember { mutableStateOf(prefs.getString("modelName", null) ?: if (com.chethan616.clearpdf.notes.WhisperModelStore.model(context).isFile) "Imported model" else "No model selected") }
+    var busy by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !busy) {
+            busy = true
+            scope.launch {
+                try {
+                    com.chethan616.clearpdf.notes.WhisperModelStore.import(context, uri)
+                    model = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                        if (it.moveToFirst()) it.getString(0) else null
+                    } ?: "Imported model"
+                    prefs.edit().putString("modelName", model).apply()
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (e: Exception) { android.widget.Toast.makeText(context, "Model import failed", android.widget.Toast.LENGTH_LONG).show() }
+                finally { busy = false }
+            }
+        }
+    }
+    Panel {
+        SettingRow(LucideIcons.AudioLines, Candy.Grape, "Whisper model", { if (!busy) picker.launch(arrayOf("*/*")) }, value = if (busy) "Importing…" else model, chevron = true, first = true)
+        ToggleRow(LucideIcons.AudioLines, Candy.Mint, "Automatically transcribe recordings", null, auto) {
+            auto = it
+            prefs.edit().putBoolean("auto", it).apply()
+        }
+        ToggleRow(LucideIcons.Type, Candy.Sky, "Create a text note", "Save a separate note when transcription finishes", create) {
+            create = it
+            prefs.edit().putBoolean("createNote", it).apply()
+        }
     }
 }
