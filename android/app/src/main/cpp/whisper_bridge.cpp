@@ -6,6 +6,8 @@
 #include "whisper.h"
 #include <sys/stat.h>
 #include <mutex>
+#include <chrono>
+#include <android/log.h>
 
 // Serialized context cache; atomic model replacement changes the inode.
 static std::mutex cache_mutex;
@@ -25,6 +27,7 @@ Java_com_chethan616_clearpdf_notes_WhisperTranscriber_infer(
     JNIEnv *env, jobject, jstring model, jfloatArray audio, jint threads) {
     try {
         std::lock_guard<std::mutex> lock(cache_mutex);
+        const auto started = std::chrono::steady_clock::now();
         const char *path = env->GetStringUTFChars(model, nullptr);
         if (!path) return nullptr;
         std::string model_path(path);
@@ -43,6 +46,8 @@ Java_com_chethan616_clearpdf_notes_WhisperTranscriber_infer(
             cached_stat = info;
         }
         auto &ctx = cached;
+        const auto ready = std::chrono::steady_clock::now();
+        whisper_reset_timings(ctx.get());
         const jsize n = env->GetArrayLength(audio);
         if (n <= 0) return fail(env, "Empty recording");
         std::vector<float> pcm(n);
@@ -59,6 +64,10 @@ Java_com_chethan616_clearpdf_notes_WhisperTranscriber_infer(
         p.print_special = false;
         if (whisper_full(ctx.get(), p, pcm.data(), n) != 0)
             return fail(env, "Whisper inference failed");
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - ready).count();
+        const auto setup = std::chrono::duration_cast<std::chrono::milliseconds>(ready - started).count();
+        __android_log_print(ANDROID_LOG_INFO, "ArtefactWhisper", "audio_ms=%lld setup_ms=%lld inference_ms=%lld threads=%d", static_cast<long long>(n) * 1000 / 16000, static_cast<long long>(setup), static_cast<long long>(elapsed), threads);
+        whisper_print_timings(ctx.get());
         std::string text;
         for (int i = 0; i < whisper_full_n_segments(ctx.get()); ++i)
             text += whisper_full_get_segment_text(ctx.get(), i);
