@@ -13,6 +13,11 @@ set(WHISPER_SOURCE_DIR "" CACHE PATH "Local whisper.cpp source checkout")
 if(NOT EXISTS "${WHISPER_SOURCE_DIR}/CMakeLists.txt")
     message(FATAL_ERROR "Set WHISPER_SOURCE_DIR to a local whisper.cpp checkout")
 endif()
+# AGP's debug variant normally compiles native code without optimization.
+# Keep the Android app debuggable, but optimize the inference engine itself.
+if(ANDROID)
+    add_compile_options(-O3)
+endif()
 add_subdirectory("${WHISPER_SOURCE_DIR}" whisper-build)
 add_library(artefact_whisper SHARED whisper_bridge.cpp)
 target_link_libraries(artefact_whisper PRIVATE whisper)
